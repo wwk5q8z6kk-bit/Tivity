@@ -61,8 +61,15 @@ jobs:
 
   rust:
     runs-on: ubuntu-latest
+    env:
+      # Keep file and line numbers in backtraces without full debug info.
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
       - uses: actions/checkout@v4
+
+      - name: Isolate Rust toolchain
+        # rust-cache hashes every installed toolchain, including the runner's changing default.
+        run: echo "RUSTUP_HOME=$RUNNER_TEMP/rustup" >> "$GITHUB_ENV"
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@1.91.1
@@ -89,7 +96,7 @@ jobs:
           cargo test -p mv-server --lib
           # Integration tests mutate process env (auth/quota/sealed failpoints);
           # serialize them to avoid cross-test leakage under cargo's default parallelism.
-          cargo test -p mv-server --tests -- --test-threads=1
+          cargo test -p mv-server --test '*' -- --test-threads=1
 
   sealed-gates:
     runs-on: ubuntu-latest
