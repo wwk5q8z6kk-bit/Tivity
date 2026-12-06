@@ -51,6 +51,11 @@ function isExpired(state: ApiHealthState): boolean {
 }
 
 function readStoredState(): ApiHealthState {
+	// The packaged macOS WebView starts after the native launcher decides whether
+	// its bundled server is ready. Probe this launch rather than inheriting a cooldown.
+	if (globalThis.location?.protocol === 'tauri:' && location.hostname === 'localhost') {
+		return defaultHealthState;
+	}
 	if (typeof localStorage === 'undefined') return defaultHealthState;
 	try {
 		const raw = localStorage.getItem(HEALTH_STORAGE_KEY);

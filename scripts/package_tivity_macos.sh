@@ -12,7 +12,7 @@ check_bundle() {
     local app=$1 binary
     for binary in MacOS/mindvault-desktop MacOS/mv Frameworks/libonnxruntime.dylib; do
         [[ -f $app/Contents/$binary ]] || die "Bundle missing Contents/$binary"
-        lipo -verify_arch "$arch" "$app/Contents/$binary" || die "Wrong architecture: $binary"
+        lipo "$app/Contents/$binary" -verify_arch "$arch" || die "Wrong architecture: $binary"
     done
     [[ -s $app/Contents/Resources/onnxruntime/LICENSE ]] || die 'Missing ONNX Runtime license'
     [[ -s $app/Contents/Resources/onnxruntime/ThirdPartyNotices.txt ]] || die 'Missing ONNX Runtime notices'
@@ -41,7 +41,7 @@ case ${1:-} in
     *) die "Usage: $0 [--assemble | --check /path/to/Tivity.app]" ;;
 esac
 [[ -x $server_bin ]] || die "Missing server executable: $server_bin"
-lipo -verify_arch "$arch" "$server_bin" || die 'Server does not match the desktop architecture.'
+lipo "$server_bin" -verify_arch "$arch" || die 'Server does not match the desktop architecture.'
 
 # Microsoft redistributes the same runtime and matching notices in this archive.
 # Keep this version compatible with the API version pinned by ort-sys in Cargo.lock.
