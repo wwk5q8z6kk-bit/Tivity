@@ -32,10 +32,10 @@ This verifies:
 ## Full Validation Gate
 
 ```bash
-./scripts/verify_all.sh
+RUN_SMOKE_TEST=1 ./scripts/verify_all.sh
 ```
 
-This runs format, clippy, tests, connector checks, and the smoke test.
+This runs format, Clippy, Rust tests, connector checks, frontend checks, and the smoke test. Without `RUN_SMOKE_TEST=1`, the script skips the smoke test.
 
 ## Manual Demo Sequence
 

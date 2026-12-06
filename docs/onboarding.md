@@ -3,11 +3,16 @@
 ## 1) Build and start the server
 
 ```bash
-cargo build --workspace
-cargo run -p mv-cli -- server start --foreground
+cargo build --locked -p mv-cli
+cargo run --locked -p mv-cli -- server start --foreground --config config/default.toml
 ```
 
-REST defaults to `http://127.0.0.1:9470`.
+REST defaults to `http://127.0.0.1:9470`. For the browser app or desktop
+shell, see the [frontend setup](../README.md#run-the-combined-web-app).
+The Tauri shell does not start the vault server.
+
+Run the following commands from the repository root. If you have not
+installed `mv` on your PATH, use `./target/debug/mv`.
 
 ## 2) Create your owner profile
 
@@ -31,7 +36,10 @@ provider = "local_fastembed"
 model = "bge-small-en-v1.5"
 ```
 
-If you build without `local-embeddings`, the system falls back to no-op embeddings.
+The default CLI server build includes FastEmbed via `mv-server`'s default
+features. If the local provider cannot initialize, the engine falls back to
+no-op embeddings. Check the embedding diagnostics in step 11 to see the
+active provider.
 
 ## 4) Optional: enable encryption at rest
 
@@ -56,15 +64,15 @@ export MINDVAULT_AUTH_TOKEN="replace-with-a-long-random-token"
 export MINDVAULT_AUTH_ROLE="admin"
 ```
 
-Restart the server after setting env vars.
+Restart the server from the shell where you set the variables. With auth
+enabled, send `Authorization: Bearer $MINDVAULT_AUTH_TOKEN` for authenticated
+API requests in the examples below.
 
 ## 6) Issue access keys or OAuth clients
 
-Use the UI at `/settings/profiles` or CLI:
-
-```bash
-mv profile create --name "personal-agent"
-```
+Use the UI at `/settings/profiles` to create scoped access keys or register
+OAuth clients. The CLI's `mv profile create personal-agent` creates a consumer
+profile, not an access key or OAuth client.
 
 ## 7) Optional: create a public share link
 
@@ -72,6 +80,7 @@ Create a read-only share URL for a node:
 
 ```bash
 curl -X POST http://127.0.0.1:9470/api/v1/shares \
+  -H "Authorization: Bearer $MINDVAULT_AUTH_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"node_id":"<UUID>"}'
 ```

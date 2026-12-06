@@ -11,8 +11,9 @@ cargo build -p mv-cli --release    # build CLI binary
 
 ## Workspace Layout
 
-- `crates/` — Rust workspace crates (core, storage, engine, server, CLI, plugins, MCP).
+- `crates/` — Rust workspace crates (core, storage, index, graph, engine, server, CLI, plugins, MCP).
 - `frontend/` — SvelteKit UI (Tauri shell lives here).
+- `delivery/` — Project workspace built and embedded by the frontend.
 - `web/` — Admin web UI (static, no framework).
 - `extensions/` — Web clipper extension.
 - `connectors/` — External connectors (MCP, OpenClaw).
@@ -22,13 +23,18 @@ cargo build -p mv-cli --release    # build CLI binary
 
 ## Cargo Features (Common)
 
-Storage / Engine / Server share these flags:
+Defaults are set per package:
 
-- `local-embeddings` (default): FastEmbed + local embedding models  
-  `crates/mv-storage/Cargo.toml`, `crates/mv-engine/Cargo.toml`, `crates/mv-server/Cargo.toml`
-- `image-embeddings`: image embedding models (engine)
-- `local-llm`: local LLM backends (engine/server)
-- `wip`: WIP features (engine/server)
+| Package | Default features | Other relevant features |
+| --- | --- | --- |
+| `mv-storage` | `local-embeddings` | |
+| `mv-engine` | `local-embeddings` | `image-embeddings`, `local-llm`, `wip` |
+| `mv-server` | `local-embeddings`, `image-embeddings` | `local-llm`, `wip` |
+| `mv-cli` | `server` | `local-embeddings` |
+| `mv-mcp` | None | `local-embeddings` |
+| `mv-plugin` | None | `wasm-runtime` |
+
+The default CLI's `server` feature pulls in `mv-server` with its defaults, so a default CLI server build includes FastEmbed.
 
 ## Configuration & Environment
 
