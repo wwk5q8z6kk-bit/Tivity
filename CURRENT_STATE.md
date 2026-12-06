@@ -1,5 +1,40 @@
 # Current State
 
+## Default-branch runtime
+
+Tivity combines the SvelteKit command center and embedded Delivery workspace
+with the MindVault server. The Tauri shell hosts the same frontend and
+connects to a separately started vault server. See the
+[runtime diagram](docs/architecture/system-overview.md) and
+[setup instructions](README.md#run-the-combined-web-app).
+
+- **Canonical data:** Structured vault records live in SQLite. Mounted Markdown
+  workspaces keep authored content on disk and project it into the vault for
+  retrieval. This does not migrate legacy database Notes or Delivery's local
+  records automatically.
+- **Projection recovery:** The engine can reconcile missing projections for
+  admitted node-create events using durable checkpoints. This is not a
+  general mutation guarantee or a periodic server worker.
+- **Run reviews:** The canvas can read pinned evidence and an eligible human
+  Space member can record an accept or return receipt against the exact
+  revision. This is an implemented local slice, not proof that a team can
+  replace its release review or that the generalized Trust Ledger is complete.
+
+Use the [implementation backlog](IMPLEMENTATION_BACKLOG.md) for completion
+status and acceptance evidence, and the
+[master plan](docs/MINDVAULT_NEXT_MASTER_PLAN.md) for target architecture.
+The historical audit below and its companion
+[feature matrix](FEATURE_TRUTH_MATRIX.md), [architecture map](ARCHITECTURE_MAP.md)
+and [data flow map](DATA_FLOW_MAP.md) describe the audited baseline, not
+current default-branch capabilities or CI status.
+
+---
+
+## Historical baseline audit
+
+The following record covers commit `dcd7dbdb8c87ca01e22777f79e8f196b993fca23`.
+Its findings and recommended next steps are preserved as recorded.
+
 ## Executive finding
 
 MindVault is a broad, ambitious local-first Rust/Svelte/Tauri codebase with real implementations

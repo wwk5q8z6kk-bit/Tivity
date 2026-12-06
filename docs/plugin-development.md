@@ -2,12 +2,15 @@
 
 ## Overview
 
-MindVault plugins are WASM modules that extend the system's functionality through hook points. Plugins run in a sandboxed Wasmtime runtime with explicit permission grants.
+MindVault can install and list WASM plugin packages. The optional Wasmtime
+runtime implements sandboxed hook execution with permission checks, but the
+default server build does not enable it. Installing a package or listing its
+hooks does not wire it into server ingest or search.
 
 ## Prerequisites
 
 - Rust toolchain with `wasm32-wasip1` target: `rustup target add wasm32-wasip1`
-- MindVault with the `wasm-runtime` feature enabled
+- To build the optional runtime with the CLI server: `cargo build -p mv-cli -p mv-plugin --features mv-plugin/wasm-runtime`
 
 ## Plugin Structure
 
@@ -150,7 +153,8 @@ curl -X POST http://localhost:9470/api/v1/plugins \
 If auth is enabled, include your admin token (for example, `Authorization: Bearer ...`).
 
 ### Via Plugins Directory
-Place `plugin.wasm` and `manifest.json` in `~/.mindvault/plugins/my-plugin/`.
+Place `plugin.wasm` and `manifest.json` in `plugins/my-plugin/` relative to the
+server's working directory. Set `MINDVAULT_PLUGINS_DIR` to use another root.
 
 ### Hook Point Catalog
 List available hook points directly from the server:
@@ -161,12 +165,14 @@ curl http://localhost:9470/api/v1/plugins/hooks
 
 ## Testing
 
-Test your plugin by:
+Check packaging and discovery by:
 1. Building with `cargo build --target wasm32-wasip1`
 2. Installing via the REST API or plugins directory
 3. Checking the plugins list: `GET /api/v1/plugins`
-4. Triggering the relevant hook (e.g., create a node for PostIngest)
-5. Checking chronicle logs for plugin execution entries
+
+Test execution separately in a harness using `mv_plugin::PluginRuntime` with
+`wasm-runtime` enabled. Creating a node in the server does not test plugin
+execution.
 
 ## Community Modules
 

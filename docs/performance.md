@@ -3,14 +3,9 @@
 ## SQLite Tuning
 
 ### Connection Pooling
-MindVault supports two SQLite backends:
-- `SqliteNodeStore` — single `Mutex<Connection>`, good for tests and low-concurrency
-- `PooledSqliteNodeStore` — `deadpool-sqlite` pool with configurable size
-
-```toml
-[storage]
-sqlite_pool_size = 8  # default
-```
+`SqliteNodeStore` opens four connections for the normal writable store and
+selects them round-robin. Each connection has its own mutex. Pool size is not
+a config setting.
 
 ### WAL Mode
 SQLite runs in WAL (Write-Ahead Logging) mode by default:
@@ -28,30 +23,28 @@ SQLite runs in WAL (Write-Ahead Logging) mode by default:
 The vector store caches the LanceDB table handle via `OnceCell` to avoid re-opening on every query.
 
 ### Indexing
-For vaults with 256+ embeddings, IVF-PQ indexing significantly speeds up search:
+The `mv db rebuild-vectors` command calls this helper after rebuilding the vector table:
 ```rust
 vector_store.ensure_index().await?;
 ```
 
-Index is created automatically when row count exceeds the threshold.
+The helper asks LanceDB to create an index when there are at least 256 rows.
+Normal upserts do not create the index when the table crosses that threshold.
 
 ### Batch Operations
 Use `upsert_batch()` for bulk embedding updates (e.g., during import or re-indexing).
 
 ## Embedding Provider Selection
 
-| Provider | Latency | Quality | Privacy |
-|----------|---------|---------|---------|
-| Local (ONNX) | ~10ms/embed | Good (384d) | Full |
-| OpenAI | ~100ms/embed | Best (1536d) | Cloud |
-| NoOp | 0ms | None | Full |
-
-For best performance with acceptable quality, use local embeddings. For best retrieval quality, use OpenAI.
+Local FastEmbed runs inference on-device. The OpenAI provider sends inputs to a
+remote service. No-op mode skips embeddings. Compare latency and retrieval
+quality on your own hardware, model, and corpus.
 
 ## Frontend Performance
 
 ### Virtualized Lists
-Lists on tasks, notes, inbox, and search pages use `@tanstack/svelte-virtual` for windowed rendering. Only visible rows are rendered to the DOM, enabling smooth scrolling at 10K+ items.
+The task list, advanced Notes workspace, and inbox use
+`@tanstack/svelte-virtual` to render a window of rows rather than the full list.
 
 ### Dexie Offline Cache
 IndexedDB via Dexie provides instant UI rendering from cache while API calls sync in the background:

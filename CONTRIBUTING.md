@@ -1,21 +1,21 @@
-# Contributing to MindVault
+# Contributing to Tivity
 
-Thank you for your interest in contributing to MindVault.
+Thank you for your interest in contributing to Tivity.
 
 ## Development Setup
 
 ### Prerequisites
 
-- Rust (stable) — install via [rustup](https://rustup.rs/)
+- Rust — install via [rustup](https://rustup.rs/); this repo selects the toolchain in [rust-toolchain.toml](rust-toolchain.toml)
 - `protoc` — `brew install protobuf` (macOS) or `apt install protobuf-compiler` (Linux)
-- Node.js 20+ and pnpm 8+ (for frontend/connectors)
+- Node.js 24 and pnpm 10 for the combined frontend
 
 ### Getting Started
 
 ```bash
 # Clone the repository
-git clone https://github.com/wwk5q8z6kk-bit/mindvault.git
-cd mindvault
+git clone https://github.com/wwk5q8z6kk-bit/Tivity.git
+cd Tivity
 
 # Build the Rust workspace
 cargo build --workspace
@@ -32,11 +32,11 @@ cargo run -p mv-cli -- server start --foreground
 ### Frontend (optional)
 
 ```bash
-cd frontend
-pnpm install
-pnpm run check   # Type checking
-pnpm run test:unit # Run vitest
-pnpm run dev      # Start dev server
+pnpm --dir delivery install --frozen-lockfile
+pnpm --dir frontend install --frozen-lockfile
+pnpm --dir frontend check          # Type checking
+pnpm --dir frontend test:unit --run
+pnpm --dir frontend dev           # Builds Delivery and starts Vite
 ```
 
 ## Project Structure
@@ -46,13 +46,14 @@ crates/
   mv-core/       # Models, traits, error types (no dependencies)
   mv-storage/    # SQLite + LanceDB implementations
   mv-index/      # Tantivy full-text search
-  mv-graph/      # Petgraph knowledge graph
+  mv-graph/      # Graph persistence and traversal
   mv-engine/     # Business logic, search orchestration, watcher
   mv-server/     # Axum REST/WebSocket/gRPC server
   mv-mcp/        # Model Context Protocol server
   mv-cli/        # Command-line interface
   mv-plugin/     # Plugin system (WASM runtime)
 frontend/        # SvelteKit + Tauri 2 app
+delivery/        # Embedded project workspace
 connectors/      # MCP/OpenClaw connectors
 migrations/      # SQL migration files
 config/          # Default configuration
