@@ -2,8 +2,8 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import {
-		attachmentDownloadUrl,
 		attachmentInlineUrl,
+		downloadAttachment,
 		listAttachmentIndex,
 		type AttachmentIndexItem
 	} from '$lib/api/files';
@@ -77,6 +77,14 @@
 		if (typeFilter !== 'all' && !matchesType(item)) return false;
 		return true;
 	});
+
+	async function handleDownload(item: AttachmentIndexItem) {
+		try {
+			await downloadAttachment(item.node_id, item.attachment_id, item.file_name);
+		} catch {
+			pushToast('Failed to download attachment', 'danger');
+		}
+	}
 
 	function openSource(item: AttachmentIndexItem) {
 		const path = item.node_kind === 'task' ? `/tasks?task=${item.node_id}` : `/notes?note=${item.node_id}`;
@@ -156,14 +164,12 @@
 								</div>
 							</div>
 							<div class="flex items-center gap-2">
-								<a
+								<button
 									class="rounded-lg border border-slate-700 px-2 py-1 text-[10px] text-slate-200 hover:bg-slate-800"
-									href={attachmentDownloadUrl(item.node_id, item.attachment_id)}
-									target="_blank"
-									rel="noreferrer"
+									on:click={() => void handleDownload(item)}
 								>
 									Download
-								</a>
+								</button>
 								<button
 									class="rounded-lg border border-slate-700 px-2 py-1 text-[10px] text-slate-200 hover:bg-slate-800"
 									on:click={() => openSource(item)}
