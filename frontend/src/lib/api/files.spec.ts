@@ -4,6 +4,7 @@ import {
 	attachmentDownloadUrl,
 	attachmentInlineUrl,
 	deleteNodeAttachment,
+	downloadAttachment,
 	getAttachmentChunks,
 	listAttachmentIndex,
 	listNodeAttachments,
@@ -153,5 +154,31 @@ describe('files api client', () => {
 		expect(fetchMock).toHaveBeenCalledWith(
 			`${API_BASE}/api/v1/files/node-1/att-1/chunks?limit=2&offset=0`
 		);
+	});
+	it('downloads attachments through fetch as a named file', async () => {
+		const anchor = { href: '', download: '', click: vi.fn() };
+		const body = { appendChild: vi.fn(), removeChild: vi.fn() };
+		vi.stubGlobal('document', { createElement: vi.fn(() => anchor), body });
+		const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:attachment');
+		const revokeObjectURL = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+		fetchMock.mockResolvedValueOnce(new Response('bytes', { status: 200 }));
+
+		await downloadAttachment('node 1', 'att/1', 'report.pdf');
+
+		expect(fetchMock).toHaveBeenCalledWith(`${API_BASE}/api/v1/files/node%201/att%2F1`);
+		expect(anchor.href).toBe('blob:attachment');
+		expect(anchor.download).toBe('report.pdf');
+		expect(anchor.click).toHaveBeenCalledOnce();
+		expect(revokeObjectURL).toHaveBeenCalledWith('blob:attachment');
+		createObjectURL.mockRestore();
+		revokeObjectURL.mockRestore();
+	});
+
+	it('raises ApiError when an attachment download is rejected', async () => {
+		fetchMock.mockResolvedValueOnce(new Response('denied', { status: 401 }));
+
+		const err = await downloadAttachment('node-1', 'att-1', 'a.txt').catch((e: unknown) => e);
+		expect(err).toBeInstanceOf(ApiError);
+		expect((err as ApiError).status).toBe(401);
 	});
 });

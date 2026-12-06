@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { pushToast } from '$lib/stores/toast';
 	import {
-		attachmentDownloadUrl,
 		attachmentInlineUrl,
 		deleteNodeAttachment,
+		downloadAttachment,
 		formatFileSize,
 		getAttachmentChunks,
 		listNodeAttachments,
@@ -151,6 +151,15 @@
 		}
 	}
 
+	async function handleDownload(item: NodeAttachment) {
+		if (!nodeId) return;
+		try {
+			await downloadAttachment(nodeId, item.attachment_id, item.file_name);
+		} catch {
+			pushToast('Failed to download attachment', 'danger');
+		}
+	}
+
 	async function removeAttachment(attachmentId: string) {
 		if (!nodeId) return;
 		try {
@@ -239,14 +248,12 @@
 									Embed
 								</button>
 							{/if}
-							<a
+							<button
 								class="rounded-lg border border-slate-700 px-2 py-1 text-[10px] text-slate-200 hover:bg-slate-800"
-								href={nodeId ? attachmentDownloadUrl(nodeId, item.attachment_id) : '#'}
-								target="_blank"
-								rel="noreferrer"
+								on:click={() => void handleDownload(item)}
 							>
 								Download
-							</a>
+							</button>
 							<button
 								class="rounded-lg border border-red-500/30 px-2 py-1 text-[10px] text-red-300 hover:bg-red-500/10"
 								on:click={() => void removeAttachment(item.attachment_id)}

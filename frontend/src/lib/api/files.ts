@@ -274,6 +274,32 @@ export function attachmentDownloadUrl(nodeId: string, attachmentId: string): str
 	return `${API_BASE_URL}/api/v1/files/${encodeURIComponent(nodeId)}/${encodeURIComponent(attachmentId)}`;
 }
 
+/**
+ * Download an attachment through `fetch` so the request carries the same
+ * credentials as other API calls; a plain link cannot.
+ */
+export async function downloadAttachment(
+	nodeId: string,
+	attachmentId: string,
+	fileName: string
+): Promise<void> {
+	const res = await fetch(attachmentDownloadUrl(nodeId, attachmentId));
+	if (!res.ok) {
+		throw new ApiError(`Download failed (${res.status})`, res.status);
+	}
+	const url = URL.createObjectURL(await res.blob());
+	try {
+		const a = document.createElement('a');
+		a.href = url;
+		a.download = fileName;
+		document.body.appendChild(a);
+		a.click();
+		document.body.removeChild(a);
+	} finally {
+		URL.revokeObjectURL(url);
+	}
+}
+
 export function attachmentInlineUrl(nodeId: string, attachmentId: string): string {
 	return `${attachmentDownloadUrl(nodeId, attachmentId)}?inline=true`;
 }

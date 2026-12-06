@@ -226,6 +226,14 @@ pub(crate) const BLOCK_API: &str = r#"
         }
         return fetch(input, init);
     };
+    const open = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+        const target = new URL(String(url), location.href);
+        if (target.origin === 'http://127.0.0.1:9470' || target.origin === 'http://localhost:9470') {
+            throw new TypeError('The bundled Tivity server is unavailable');
+        }
+        return open.call(this, method, url, ...rest);
+    };
 })();
 "#;
 
@@ -245,6 +253,26 @@ fn browser_bootstrap(credential_json: &str) -> String {
         if (headers.has('Authorization')) return fetch(input, init);
         headers.set('Authorization', authorization);
         return fetch(input, {{ ...init, headers, redirect: 'error' }});
+    }};
+    // Uploads use XMLHttpRequest for progress events, so authenticate it too.
+    const xhrTargets = new WeakMap();
+    const open = XMLHttpRequest.prototype.open;
+    const setRequestHeader = XMLHttpRequest.prototype.setRequestHeader;
+    const send = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.open = function (method, url, ...rest) {{
+        const target = new URL(String(url), location.href);
+        xhrTargets.set(this, {{ bundled: target.origin === 'http://127.0.0.1:9470', authorized: false }});
+        return open.call(this, method, url, ...rest);
+    }};
+    XMLHttpRequest.prototype.setRequestHeader = function (name, value) {{
+        const state = xhrTargets.get(this);
+        if (state && String(name).toLowerCase() === 'authorization') state.authorized = true;
+        return setRequestHeader.call(this, name, value);
+    }};
+    XMLHttpRequest.prototype.send = function (body) {{
+        const state = xhrTargets.get(this);
+        if (state?.bundled && !state.authorized) setRequestHeader.call(this, 'Authorization', authorization);
+        return send.call(this, body);
     }};
 }})();
 "#
